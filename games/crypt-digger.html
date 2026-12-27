@@ -8,9 +8,147 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Crypt Digger" />
+  <link rel="preload" href="../art/crypt-digger/ui/baloo2.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="icon" type="image/webp" href="../art/crypt-digger/ui/scarab.webp" />
   <title>Crypt Digger Deluxe · Retro5 2026</title>
-  <script type="module" crossorigin src="../assets/game-Zuvz92Ft.js"></script>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #3a1d0e; }
+    #cd-loading {
+      position: fixed; inset: 0; z-index: 90; box-sizing: border-box;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: clamp(10px, 2.4vh, 22px);
+      padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 16px);
+      font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+      color: #fff1d2; background: #3a1d0e; overflow: hidden;
+      transition: opacity .2s ease;
+    }
+    #cd-loading[hidden] { display: none; }
+    #cd-loading.cdl-out { opacity: 0; pointer-events: none; }
+    .cdl-bg {
+      position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%;
+      object-fit: cover; object-position: center; pointer-events: none;
+    }
+    .cdl-scrim {
+      position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background: radial-gradient(circle at 50% 42%, rgba(40,18,6,.08), rgba(28,11,4,.58) 88%);
+    }
+    .cdl-stage {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: clamp(6px, 1.8vh, 16px); width: 100%;
+    }
+    .cdl-logo {
+      width: min(76vw, 390px); height: auto; display: block;
+      filter: drop-shadow(0 8px 16px rgba(0,0,0,.5));
+    }
+    .cdl-hero {
+      width: min(56vw, 248px); max-height: 36vh; height: auto; object-fit: contain; display: block;
+      filter: drop-shadow(0 10px 18px rgba(0,0,0,.55));
+      animation: cdl-bob 1.1s ease-in-out infinite alternate;
+      transform-origin: 50% 85%;
+    }
+    @keyframes cdl-bob {
+      from { transform: translateY(0) scaleY(1); }
+      to { transform: translateY(-6px) scaleY(1.03); }
+    }
+    .cdl-footer {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      width: min(360px, 92vw);
+    }
+    .cdl-bar-wrap {
+      position: relative; width: 100%; height: 50px; box-sizing: border-box;
+      display: flex; align-items: center; justify-content: center;
+      padding: 6px 30px; border: 3px solid #f0b95a; border-radius: 999px;
+      background: linear-gradient(#3b1d0c, #241006);
+      box-shadow: inset 0 3px 8px rgba(0,0,0,.7), 0 5px 0 #261106, 0 8px 20px rgba(0,0,0,.5), 0 0 18px rgba(255,190,48,.35);
+    }
+    .cdl-fan {
+      position: absolute; top: 50%; height: 108%; width: auto; translate: 0 -50%; pointer-events: none;
+    }
+    .cdl-fan-l { left: -4px; }
+    .cdl-fan-r { right: -4px; scale: -1 1; }
+    .cdl-track {
+      position: relative; width: 100%; height: 100%; border-radius: 999px;
+      overflow: hidden; background: #2b1409; box-shadow: inset 0 2px 5px rgba(0,0,0,.75);
+    }
+    .cdl-fill {
+      position: absolute; inset: 0; border-radius: 999px;
+      background: linear-gradient(180deg, #fff3a8 0%, #ffd24d 32%, #f59b14 75%, #c76f08 100%);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 0 14px rgba(255,196,40,.7);
+      transform-origin: left center; transform: scaleX(.08);
+      transition: transform .22s ease-out;
+    }
+    .cdl-pct {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      font-weight: 900; font-size: 20px; letter-spacing: .4px; color: #46230a;
+      text-shadow: 0 1px 0 rgba(255,244,200,.85), 0 0 10px rgba(255,232,140,.85);
+      font-variant-numeric: tabular-nums;
+    }
+    .cdl-tip {
+      position: relative; box-sizing: border-box; width: 100%; min-height: 44px;
+      display: flex; align-items: center; justify-content: center;
+      padding: 8px 28px; border: 3px solid #c98a3c; border-radius: 999px;
+      background: linear-gradient(#6c3b1c, #3d1f0e);
+      box-shadow: inset 0 2px 0 rgba(255,220,160,.25), 0 4px 0 #261207, 0 8px 16px rgba(0,0,0,.45);
+      font-weight: 800; font-size: clamp(13px, 3.6vw, 15px); line-height: 1.25; text-align: center;
+      text-shadow: 0 2px 0 #2c1408;
+      transition: opacity .2s ease;
+    }
+    .cdl-tip::before, .cdl-tip::after {
+      content: ''; position: absolute; top: 50%; width: 9px; height: 9px; translate: 0 -50%;
+      border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe694, #b06e24);
+      box-shadow: 0 1px 2px rgba(0,0,0,.6);
+    }
+    .cdl-tip::before { left: 11px; }
+    .cdl-tip::after { right: 11px; }
+    .cdl-err {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      padding: 12px 16px; border: 3px solid #c98a3c; border-radius: 18px;
+      background: linear-gradient(#5a2e15, #3a1d0e); text-align: center; font-weight: 800;
+      box-shadow: 0 10px 24px rgba(0,0,0,.5);
+    }
+    .cdl-err[hidden] { display: none; }
+    .cdl-retry {
+      min-width: 140px; min-height: 48px; padding: 8px 24px; border: 3px solid #8a4b0c; border-radius: 999px;
+      font: 900 18px/1 ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+      color: #46230a; cursor: pointer;
+      background: linear-gradient(#fff3b0, #ffe27a 22%, #ffb81f 62%, #c77a0c);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,.65), 0 4px 0 #7a3f0a;
+    }
+    @media (orientation: landscape) and (max-height: 540px) {
+      #cd-loading { flex-direction: row; gap: 22px; }
+      .cdl-stage { width: auto; flex: 0 1 46%; gap: 4px; }
+      .cdl-logo { width: min(38vw, 270px); }
+      .cdl-hero { width: min(26vw, 150px); max-height: 44vh; }
+      .cdl-footer { flex: 0 1 46%; width: min(340px, 46vw); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cdl-hero { animation: none; }
+    }
+  </style>
+  <script type="module" crossorigin src="../assets/game-C5ThycEa.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/game-DVm9mTQC.css">
 </head>
 <body>
+  <div id="cd-loading" role="status" aria-live="polite">
+    <img class="cdl-bg" fetchpriority="low" src="../art/crypt-digger/ui/bg-menu.webp" alt="" />
+    <div class="cdl-scrim" aria-hidden="true"></div>
+    <div class="cdl-stage">
+      <img class="cdl-logo" fetchpriority="high" src="../art/crypt-digger/ui/logo.webp" alt="Crypt Digger" />
+      <img class="cdl-hero" fetchpriority="high" src="../art/crypt-digger/ui/heroDig.webp" alt="" />
+    </div>
+    <div class="cdl-footer">
+      <div class="cdl-bar-wrap">
+        <img class="cdl-fan cdl-fan-l" src="../art/crypt-digger/ui/fan.webp" alt="" />
+        <div class="cdl-track"><div class="cdl-fill"></div></div>
+        <span class="cdl-pct">0%</span>
+        <img class="cdl-fan cdl-fan-r" src="../art/crypt-digger/ui/fan.webp" alt="" />
+      </div>
+      <div class="cdl-tip">Holes fill up again after six seconds</div>
+      <div class="cdl-err" hidden>
+        <span class="cdl-err-text"></span>
+        <button type="button" class="cdl-retry">Retry</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
